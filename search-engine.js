@@ -121,3 +121,45 @@ function scheduleInventorySearch() {
     showSearchProgress(done, total, failed ? searchPhase : `${items.length} Artikel geprüft · Suche abgeschlossen`);
   }, 900);
 }
+
+// Score only a derived list. Never sort or modify the stored inventory.
+function filterInventory(items, term) {
+  const filters = inventoryFilters[state.section];
+  const clean = value => normalizeSearch(value).replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const query = clean(term);
+  const tokens = query.split(' ').filter(Boolean);
+  const synonyms = (cachedSearchTerms(term) || []).map(clean).filter(Boolean);
+  const results = [];
+  for (const item of items) {
+    const price = Number(item.sold ? item.soldPrice ?? item.price : item.price);
+    const status = item.sold ? 'sold' : item.listed ? 'listed' : item.readyForSale ? 'ready' : 'draft';
+    if (filters.status && (filters.status === 'available' ? item.sold : filters.status !== status)) continue;
+    if (filters.photo && Boolean(item.imagePath || item.image) !== (filters.photo === 'yes')) continue;
+    if ((filters.min && price < Number(filters.min)) || (filters.max && price > Number(filters.max))) continue;
+    let score = 0;
+    if (query) {
+      const title = clean(item.name);
+      const text = title + ' ' + clean(item.description || '') + ' ' + clean(itemSearchTags(item).join(' '));
+      const compact = title.replaceAll(' ', '');
+      if (title === query) score = 6;
+      else if (title.includes(query)) score = 5;
+      else if (tokens.every(word => title.includes(word) || (/\d/.test(word) && compact.includes(word))) || compact.includes(query.replaceAll(' ', ''))) score = 4;
+      else if (tokens.every(word => text.includes(word))) score = 3;
+      else if (synonyms.some(word => text.includes(word))) score = 1;
+      else continue;
+    }
+    results.push({ item, score, price });
+  }
+  results.sort((a,b) => {
+    const date = Date.parse(b.item.createdAt) - Date.parse(a.item.createdAt);
+    switch (filters.sort) {
+      case 'asc': return a.price - b.price;
+      case 'desc': return b.price - a.price;
+      case 'old': return -date;
+      case 'name': return a.item.name.localeCompare(b.item.name, 'de', { numeric: true });
+      default: return b.score - a.score || date;
+    }
+  });
+  return results.map(result => result.item);
+}

@@ -195,15 +195,45 @@ function updateSection() {
     if (link.dataset.section === state.section) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
-  document.querySelector('.hero-intro .eyebrow').textContent = valuables ? 'Deine Wertübersicht' : 'Deine Verkaufsübersicht';
-  document.querySelector('#page-title').innerHTML = valuables ? 'Deine Schätze.<br /><em>Alles im Blick.</em>' : 'Weniger suchen.<br /><em>Mehr verkaufen.</em>';
-  document.querySelector('.hero-copy').textContent = valuables ? 'Behalte deine Wertgegenstände mit Bild und Wert im Überblick – auf all deinen Geräten.' : 'Halte deine Gegenstände, Preise und Bilder an einem Ort fest – und synchronisiere sie geräteübergreifend.';
   document.querySelector('.workspace').setAttribute('aria-label', valuables ? 'Wertgegenstände' : 'Verkaufsübersicht');
   document.querySelector('.section-heading h2').textContent = valuables ? 'Deine Wertgegenstände' : 'Deine Gegenstände';
   document.querySelector('.value-card:not(button)').setAttribute('aria-label', valuables ? 'Gesamtwert der Wertgegenstände' : 'Gesamtwert der noch verfügbaren Gegenstände');
   document.querySelector('#empty-state p').textContent = valuables ? 'Lege deinen ersten Wertgegenstand an – mit Name, Wert und Bild.' : 'Lege deinen ersten Gegenstand an – mit Bild, Preis und einer kurzen Beschreibung.';
   elements.soldValueButton.hidden = valuables;
 }
+
+const inventoryFilters = { selling: {}, valuables: {} };
+const filterOpen = document.querySelector('#filter-open');
+const filterDialog = document.querySelector('#filters');
+const filterForm = document.querySelector('#filters-form');
+filterOpen.onclick = () => {
+  const values = inventoryFilters[state.section];
+  for (const field of filterForm.elements) if (field.name) field.value = values[field.name] || '';
+  filterForm.elements.status.parentElement.hidden = state.section === 'valuables';
+  filterForm.elements.max.setCustomValidity('');
+  lockPageScroll();
+  filterDialog.showModal();
+};
+filterDialog.querySelector('.close-button').onclick = () => filterDialog.close();
+filterDialog.onclose = () => { if (!document.querySelector('.modal-backdrop:not([hidden])')) unlockPageScroll(); };
+filterForm.oninput = () => filterForm.elements.max.setCustomValidity('');
+filterForm.onreset = () => {
+  inventoryFilters[state.section] = {};
+  filterDialog.close();
+  render();
+};
+filterForm.onsubmit = (event) => {
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(filterForm));
+  if (values.min && values.max && Number(values.min) > Number(values.max)) {
+    filterForm.elements.max.setCustomValidity('Der Höchstpreis muss mindestens dem Mindestpreis entsprechen.');
+    filterForm.reportValidity();
+    return;
+  }
+  inventoryFilters[state.section] = values;
+  filterDialog.close();
+  render();
+};
 
 function render() {
   const previousScrollY = window.scrollY;
@@ -212,17 +242,14 @@ function render() {
   const items = visibleItems();
   const query = state.search[state.section];
   const term = normalizeSearch(query);
-  const expanded = cachedSearchTerms(term);
-  const terms = [term, ...(expanded || [])];
-  const matches = items.filter((item) => {
-    const text = normalizeSearch(`${item.name || ''} ${item.description || ''} ${itemSearchTags(item).join(' ')}`);
-    return terms.some((value) => text.includes(value));
-  });
+  const matches = filterInventory(items, term);
   if (elements.search.value !== query) elements.search.value = query;
   elements.clearSearch.hidden = !query;
-  elements.searchStatus.hidden = !term;
-  elements.searchStatus.textContent = !term ? '' : matches.length ? `${matches.length} von ${items.length} Artikeln gefunden` : 'Keine Artikel mit diesem Namen gefunden.';
-  if (term) elements.searchStatus.textContent = `${matches.length} von ${items.length} Artikeln gefunden. ${searchPhase}`;
+  const count = Object.values(inventoryFilters[state.section]).filter(Boolean).length;
+  filterOpen.querySelector('span').textContent = count ? 'Filter · ' + count : 'Filter';
+  filterOpen.classList.toggle('active', !!count);
+  elements.searchStatus.hidden = !term && !count;
+  elements.searchStatus.textContent = matches.length ? `${matches.length} von ${items.length} Artikeln` : 'Keine Treffer. Suche oder Filter ändern.';
   elements.grid.innerHTML = '';
   elements.grid.classList.toggle('compact-view', state.compactView);
   elements.empty.hidden = items.length > 0;
@@ -233,18 +260,18 @@ function render() {
   elements.total.textContent = money.format(total);
   elements.count.textContent = `${availableItems.length} ${availableItems.length === 1 ? 'Gegenstand' : 'Gegenstände'}${state.section === 'valuables' ? '' : ' verfügbar'}`;
   elements.soldValue.textContent = money.format(soldTotal);
-  elements.soldCount.textContent = `${soldItems.length} verkauft · Details öffnen`;
+  elements.soldCount.textContent = `${soldItems.length} verkauft`;
 
   updateBatchListingControls();
   matches.forEach((item, index) => {
     const card = document.querySelector('#item-template').content.cloneNode(true);
     const image = card.querySelector('.item-image');
     card.querySelector('.item-name').textContent = item.name;
-    card.querySelector('.item-description').textContent = item.description || 'Keine Beschreibung hinterlegt.';
+
     const displayPrice = item.sold ? Number(item.soldPrice ?? item.price) : Number(item.price);
     card.querySelector('.item-price').textContent = item.sold ? `Verkauft: ${money.format(displayPrice)}` : money.format(displayPrice);
     card.querySelector('.compact-price').textContent = money.format(displayPrice);
-    card.querySelector('.item-date').textContent = `angelegt am ${formatDate(item.createdAt)}`;
+
     const itemCard = card.querySelector('.item-card');
     addBatchListingControl(itemCard, item);
     itemCard.classList.toggle('is-sold', Boolean(item.sold));
@@ -277,12 +304,9 @@ function render() {
       else image.src = previewImageUrl(item);
       if (image.complete && image.naturalWidth > 0) image.classList.remove('is-loading');
     } else { image.hidden = true; }
-    card.querySelector('.ai-button').addEventListener('click', () => openAi(item));
+
     const listingButton = card.querySelector('.listing-button');
-    const categoryLabel = card.querySelector('.listing-category');
-    categoryLabel.dataset.itemId = item.id;
-    categoryLabel.hidden = Boolean(item.sold || itemSection(item) !== 'selling');
-    categoryLabel.addEventListener('click', () => scheduleListingCategories(true));
+
     listingButton.hidden = Boolean(item.sold || itemSection(item) !== 'selling');
     listingButton.addEventListener('click', () => prepareKleinanzeigenDraft(item, listingButton));
     itemCard.classList.toggle('is-compact', state.compactView);
@@ -408,7 +432,7 @@ function setFormBusy(busy) {
   elements.deleteItem.disabled = busy;
   elements.saveItem.textContent = busy
     ? (state.imageFile ? 'Bild wird gespeichert …' : 'Speichert …')
-    : 'Eintrag speichern';
+    : 'Speichern';
 }
 
 function setAuthMessage(message, success = false) {
