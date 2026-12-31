@@ -119,7 +119,7 @@
               <span>Preis</span>
               <div class="input-with-suffix"><input id="item-price" name="price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00" required /><span>€</span></div>
             </label>
-            <div class="status-options">
+            <div class="status-options" role="group" aria-label="Verkaufsstatus">
             <div class="sold-toggle">
               <input id="item-sold" name="sold" type="checkbox" />
               <label for="item-sold">Verkauft</label>
@@ -147,7 +147,11 @@
                 <span><strong>Bild hinzufügen</strong><small>JPG, PNG oder HEIC · max. 5 MB</small></span>
               </button>
               <input class="image-file-input" id="item-image" name="image" type="file" accept="image/*" />
-              <button class="remove-image-button" id="remove-image-button" type="button" aria-label="Bild entfernen" hidden>Entfernen</button>
+              <button class="remove-image-button" id="remove-image-button" type="button" aria-label="Bild entfernen" title="Bild entfernen" hidden>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>
+                </svg>
+              </button>
             </div>
             <div id="form-listing-category-wrap" class="form-listing-category-wrap" hidden>
               <button id="form-listing-category" class="listing-category form-listing-category" type="button" aria-live="polite"></button>
