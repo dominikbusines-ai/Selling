@@ -11,7 +11,7 @@ Der Ordner ist als vollständiges statisches GitHub-/Vercel-Projekt vorbereitet.
 - Einträge bearbeiten oder löschen
 - Daten lokal speichern oder nach Anmeldung automatisch mit Supabase synchronisieren
 - Mobile Darstellung mit iPhone-Safe-Area-Unterstützung
-- KI-Assistent für Beschreibung, Verbesserung, Preisempfehlung und eigene Fragen
+- KI-gestützte Suche und Kategorieempfehlungen für Kleinanzeigen
 - Verkaufsstatus mit tatsächlichem Verkaufspreis und Verkaufsübersicht
 
 ## Starten
@@ -46,7 +46,7 @@ ANTHROPIC_API_KEY
 
 Der Wert ist der persönliche Anthropic-API-Key. Er wird ausschließlich in `api/ai.js` auf dem Server verwendet und nie an den Browser ausgeliefert. Die KI-Funktionen stehen nur angemeldeten Benutzern zur Verfügung.
 
-Für die KI-Anfrage werden die Daten des ausgewählten Gegenstands und – falls vorhanden – sein Bild an Anthropic übertragen. Die voreingestellten Aufgaben sind Beschreibung schreiben, Beschreibung verbessern und Preisempfehlung; zusätzlich kann eine eigene Frage gestellt werden.
+Die Suche und die Kategorieempfehlungen verwenden Suchbegriffe und Artikeltexte. Bilder werden nicht an Anthropic übertragen.
 
 Die optionalen öffentlichen Variablen `SUPABASE_URL` und `SUPABASE_PUBLISHABLE_KEY` sind in `.env.example` dokumentiert. Sie müssen nicht angelegt werden, wenn die bereits im Projekt hinterlegten öffentlichen Werte verwendet werden.
 

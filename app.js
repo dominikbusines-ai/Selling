@@ -45,7 +45,6 @@ function scheduleSearchExpansion() {
   scheduleInventorySearch();
 }
 const IMAGE_BUCKET = 'selling-images';
-const AI_IMAGE_MAX_EDGE = 1800;
 const signedImageCache = new Map();
 function previewImageUrl(item) {
   if (!item.imagePath || !item.image) return item.image;
@@ -131,12 +130,6 @@ const state = {
   removedImagePath: '',
   authMode: 'login',
   syncTimer: null,
-  aiItemId: null,
-  aiProduct: null,
-  aiResult: '',
-  aiTask: '',
-  aiRecommendedPrice: null,
-  aiReturnToForm: false,
   compactView: localStorage.getItem('verkaufsliste-compact-view') === 'true',
   editingItemId: '',
   scrollLockY: 0,
@@ -147,9 +140,8 @@ const elements = {
   search: document.querySelector('#item-search'), clearSearch: document.querySelector('#clear-search'), searchStatus: document.querySelector('#search-status'),
   grid: document.querySelector('#item-grid'), empty: document.querySelector('#empty-state'), total: document.querySelector('#total-value'), count: document.querySelector('#item-count'),
   backdrop: document.querySelector('#modal-backdrop'), form: document.querySelector('#item-form'), formTitle: document.querySelector('#form-title'), formEyebrow: document.querySelector('#form-eyebrow'), error: document.querySelector('#form-error'),
-  id: document.querySelector('#item-id'), name: document.querySelector('#item-name'), price: document.querySelector('#item-price'), description: document.querySelector('#item-description'), image: document.querySelector('#item-image'), imageUploadButton: document.querySelector('#image-upload-button'), preview: document.querySelector('#upload-preview'), removeImage: document.querySelector('#remove-image-button'), deleteItem: document.querySelector('#delete-item-button'), formAi: document.querySelector('#open-ai-from-form'),
+  id: document.querySelector('#item-id'), name: document.querySelector('#item-name'), price: document.querySelector('#item-price'), description: document.querySelector('#item-description'), image: document.querySelector('#item-image'), imageUploadButton: document.querySelector('#image-upload-button'), preview: document.querySelector('#upload-preview'), removeImage: document.querySelector('#remove-image-button'), deleteItem: document.querySelector('#delete-item-button'),
   syncStatus: document.querySelector('#sync-status'), compactViewButton: document.querySelector('#compact-view-button'), soldValue: document.querySelector('#sold-value'), soldCount: document.querySelector('#sold-count'), soldValueButton: document.querySelector('#sold-value-button'), soldBackdrop: document.querySelector('#sold-backdrop'), soldSummary: document.querySelector('#sold-summary'), soldList: document.querySelector('#sold-list'), authButton: document.querySelector('#auth-button'), authBackdrop: document.querySelector('#auth-backdrop'), authForm: document.querySelector('#auth-form'), authTitle: document.querySelector('#auth-title'), authEyebrow: document.querySelector('#auth-eyebrow'), authIntro: document.querySelector('#auth-intro'), authEmail: document.querySelector('#auth-email'), authPassword: document.querySelector('#auth-password'), authSubmit: document.querySelector('#auth-submit'), authError: document.querySelector('#auth-error'), authSwitch: document.querySelector('#auth-switch'),
-  aiBackdrop: document.querySelector('#ai-backdrop'), aiTitle: document.querySelector('#ai-title'), aiContext: document.querySelector('#ai-product-context'), aiQuestion: document.querySelector('#ai-question'), aiAsk: document.querySelector('#ai-ask-button'), aiResultWrap: document.querySelector('#ai-result-wrap'), aiResult: document.querySelector('#ai-result'), aiApply: document.querySelector('#ai-apply-button'), aiError: document.querySelector('#ai-error'),
   sold: document.querySelector('#item-sold'), ready: document.querySelector('#item-ready'), soldPriceField: document.querySelector('#sold-price-field'), soldPrice: document.querySelector('#item-sold-price'), saveItem: document.querySelector('#item-form button[type="submit"]'), cancelForm: document.querySelector('#cancel-form-button'), closeForm: document.querySelector('#close-form-button'), imageBackdrop: document.querySelector('#image-backdrop'), imagePreview: document.querySelector('#image-preview'), imagePreviewTitle: document.querySelector('#image-preview-title')
 };
 
@@ -378,7 +370,7 @@ function openImagePreview(item) {
 function closeImagePreview() {
   elements.imageBackdrop.hidden = true;
   elements.imagePreview.removeAttribute('src');
-  if (elements.backdrop.hidden && elements.aiBackdrop.hidden && elements.soldBackdrop.hidden) unlockPageScroll();
+  if (elements.backdrop.hidden && elements.soldBackdrop.hidden) unlockPageScroll();
 }
 
 function openForm(item = null) {
@@ -398,7 +390,6 @@ function openForm(item = null) {
   elements.formEyebrow.textContent = item ? 'Eintrag bearbeiten' : 'Neuer Eintrag';
   elements.formTitle.textContent = valuables ? (item ? 'Wertgegenstand bearbeiten' : 'Wertgegenstand hinzufügen') : (item ? 'Gegenstand bearbeiten' : 'Gegenstand hinzufügen');
   elements.deleteItem.hidden = !item;
-  elements.formAi.hidden = !item || valuables;
   document.querySelector('#prepare-listing-from-form').hidden = !item || valuables || Boolean(item.sold);
   document.querySelector('#form-listing-category-wrap').hidden = !item || valuables || Boolean(item.sold);
   document.querySelector('#form-listing-category').dataset.itemId = item?.id || '';
@@ -409,7 +400,7 @@ function openForm(item = null) {
   if (!window.matchMedia?.('(pointer: coarse)').matches) requestAnimationFrame(() => elements.name.focus());
 }
 
-function closeForm() { elements.backdrop.hidden = true; state.editingItemId = ''; if (elements.aiBackdrop.hidden) unlockPageScroll(); }
+function closeForm() { elements.backdrop.hidden = true; state.editingItemId = ''; unlockPageScroll(); }
 
 function updateSoldFields() {
   const sold = state.formSection === 'selling' && elements.sold.checked;
@@ -488,133 +479,6 @@ function closeAuth() {
   if (elements.authBackdrop.hidden) return;
   elements.authBackdrop.hidden = true;
   unlockPageScroll();
-}
-
-const AI_TASKS = {
-  'write-description': 'Schreibe 3 bis 5 kurze, produktspezifische Stichpunkte auf Deutsch. Verwende nur gesicherte Angaben aus Produktname, Beschreibung und eindeutig sichtbaren Bildmerkmalen. Erfinde keine Details und vermeide allgemeine Werbesätze.',
-  'improve-description': 'Verbessere die vorhandene Beschreibung zu 3 bis 5 kurzen, präzisen Stichpunkten. Bewahre gesicherte Produktdetails, entferne allgemeine Aussagen und erfinde nichts.',
-  'price-recommendation': 'Gib eine realistische Preisempfehlung in Euro für dieses Produkt und liefere einen eindeutig übernehmbaren Preis. Begründe die Einschätzung kurz, nenne bei Unsicherheit eine Preisspanne und weise darauf hin, dass es sich um eine Schätzung handelt.'
-};
-
-function openAi(item) {
-  if (itemSection(item) === 'valuables') return;
-  state.aiReturnToForm = !elements.backdrop.hidden && state.editingItemId === item.id;
-  state.aiProduct = item;
-  state.aiItemId = item.id; state.aiResult = ''; state.aiTask = ''; state.aiRecommendedPrice = null;
-  elements.aiTitle.textContent = `KI-Assistent: ${item.name}`;
-  elements.aiContext.textContent = `Aktueller Preis: ${money.format(Number(item.price || 0))} · Beschreibung: ${item.description || 'keine Beschreibung hinterlegt'}`;
-  elements.aiQuestion.value = ''; elements.aiResult.textContent = ''; elements.aiResultWrap.hidden = true; elements.aiApply.hidden = true; elements.aiError.textContent = '';
-  elements.aiBackdrop.hidden = false; lockPageScroll();
-}
-
-function closeAi() { elements.aiBackdrop.hidden = true; if (elements.backdrop.hidden) unlockPageScroll(); }
-
-function setAiBusy(busy) {
-  elements.aiAsk.disabled = busy;
-  document.querySelectorAll('.ai-action').forEach((button) => { button.disabled = busy; });
-  elements.aiAsk.textContent = busy ? 'KI denkt …' : 'Frage an die KI senden';
-}
-
-async function requestAi(task, question = '') {
-  if (!state.session) throw new Error('Bitte melde dich zuerst an, damit die KI sicher verwendet werden kann.');
-  const item = state.aiProduct || state.items.find((entry) => entry.id === state.aiItemId);
-  if (!item) throw new Error('Der ausgewählte Gegenstand ist nicht mehr verfügbar.');
-  const imageUrl = await prepareAiImage(item);
-  const response = await fetch('/api/ai', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.session.access_token}` },
-    body: JSON.stringify({ task, question, product: { name: item.name, price: item.price, description: item.description || '', imageAvailable: Boolean(item.imagePath || imageUrl), imageUrl } })
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || 'Die KI-Anfrage konnte nicht verarbeitet werden.');
-  return { text: result.text || '', recommendedPrice: typeof result.recommendedPrice === 'number' ? result.recommendedPrice : null };
-}
-
-function resizeImageForAi(imageUrl) {
-  if (!imageUrl || typeof Image === 'undefined') return Promise.resolve('');
-  return new Promise((resolve) => {
-    const source = new Image();
-    if (!imageUrl.startsWith('data:')) source.crossOrigin = 'anonymous';
-    source.addEventListener('load', () => {
-      const width = source.naturalWidth || source.width;
-      const height = source.naturalHeight || source.height;
-      if (!width || !height) return resolve('');
-      const scale = Math.min(1, AI_IMAGE_MAX_EDGE / Math.max(width, height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(width * scale));
-      canvas.height = Math.max(1, Math.round(height * scale));
-      try {
-        const context = canvas.getContext('2d');
-        if (!context) return resolve('');
-        context.drawImage(source, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.76));
-      } catch {
-        resolve('');
-      }
-    }, { once: true });
-    source.addEventListener('error', () => resolve(''), { once: true });
-    source.src = imageUrl;
-  });
-}
-
-async function prepareAiImage(item) {
-  const resized = await resizeImageForAi(item.image || '');
-  if (resized) return resized;
-  if (item.imagePath && supabaseClient) {
-    const { data } = await supabaseClient.storage.from(IMAGE_BUCKET).createSignedUrl(item.imagePath, 86_400, {
-      transform: { width: AI_IMAGE_MAX_EDGE, height: AI_IMAGE_MAX_EDGE, resize: 'contain', quality: 76 }
-    });
-    if (data?.signedUrl) return data.signedUrl;
-  }
-  return item.image || '';
-}
-
-async function runAiTask(task) {
-  elements.aiError.textContent = ''; setAiBusy(true);
-  try {
-    const result = await requestAi(task);
-    state.aiTask = task; state.aiResult = result.text; state.aiRecommendedPrice = result.recommendedPrice;
-    elements.aiResult.textContent = task === 'price-recommendation' && result.recommendedPrice != null
-      ? `Empfohlener Preis: ${money.format(result.recommendedPrice)}\n\n${result.text}`
-      : result.text;
-    elements.aiApply.textContent = task === 'price-recommendation' ? 'Preis übernehmen' : 'Als Beschreibung übernehmen';
-    elements.aiApply.hidden = task === 'price-recommendation' ? result.recommendedPrice == null : false;
-    elements.aiResultWrap.hidden = false;
-  }
-  catch (error) { elements.aiError.textContent = error.message; }
-  finally { setAiBusy(false); }
-}
-
-async function askAiQuestion() {
-  const question = elements.aiQuestion.value.trim();
-  if (!question) { elements.aiError.textContent = 'Bitte gib zuerst eine Frage ein.'; return; }
-  elements.aiError.textContent = ''; setAiBusy(true);
-  try {
-    const result = await requestAi('custom', question);
-    state.aiTask = 'custom'; state.aiResult = result.text; state.aiRecommendedPrice = null;
-    elements.aiResult.textContent = result.text; elements.aiApply.hidden = true; elements.aiResultWrap.hidden = false;
-  }
-  catch (error) { elements.aiError.textContent = error.message; }
-  finally { setAiBusy(false); }
-}
-
-async function applyAiResult() {
-  if (!state.aiItemId || (!state.aiResult && state.aiRecommendedPrice == null)) return;
-  const item = state.items.find((entry) => entry.id === state.aiItemId);
-  if (!item) return;
-  const appliesPrice = state.aiTask === 'price-recommendation' && state.aiRecommendedPrice != null;
-  const updated = appliesPrice ? { ...item, price: state.aiRecommendedPrice } : { ...item, description: state.aiResult };
-  if (state.aiReturnToForm) {
-    if (appliesPrice) elements.price.value = String(state.aiRecommendedPrice);
-    else elements.description.value = state.aiResult;
-    closeAi();
-    return;
-  }
-  try {
-    if (state.session) { state.imagePath = item.imagePath || ''; state.imageFile = null; state.removedImagePath = ''; await saveRemoteItem(updated); await loadRemoteItems(); }
-    else { state.items = state.items.map((entry) => entry.id === updated.id ? updated : entry); saveLocalItems(); render(); }
-    closeAi();
-  } catch (error) { elements.aiError.textContent = error.message || 'Die Änderung konnte nicht übernommen werden.'; }
 }
 
 function newId() { return window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`; }
@@ -841,18 +705,6 @@ elements.imageBackdrop.addEventListener('click', (event) => { if (event.target =
 elements.sold.addEventListener('change', updateSoldFields);
 document.querySelector('#close-form-button').addEventListener('click', closeForm);
 document.querySelector('#cancel-form-button').addEventListener('click', closeForm);
-elements.formAi.addEventListener('click', () => {
-  const savedItem = state.items.find((entry) => entry.id === state.editingItemId);
-  if (!savedItem) return;
-  openAi({
-    ...savedItem,
-    name: elements.name.value.trim() || savedItem.name,
-    price: Number(elements.price.value) || savedItem.price,
-    description: elements.description.value.trim(),
-    image: state.imageData,
-    imagePath: state.imagePath
-  });
-});
 document.querySelector('#prepare-listing-from-form').addEventListener('click', (event) => {
   const item = state.items.find((entry) => entry.id === state.editingItemId);
   if (item) prepareKleinanzeigenDraft(item, event.currentTarget);
@@ -862,7 +714,7 @@ elements.deleteItem.addEventListener('click', () => {
   if (!state.busy && elements.id.value) deleteItem(elements.id.value);
 });
 elements.backdrop.addEventListener('click', (event) => { if (event.target === elements.backdrop) closeForm(); });
-document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { if (!elements.backdrop.hidden) closeForm(); if (!elements.authBackdrop.hidden) closeAuth(); if (!elements.aiBackdrop.hidden) closeAi(); if (!elements.soldBackdrop.hidden) closeSoldList(); if (!elements.imageBackdrop.hidden) closeImagePreview(); } });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { if (!elements.backdrop.hidden) closeForm(); if (!elements.authBackdrop.hidden) closeAuth(); if (!elements.soldBackdrop.hidden) closeSoldList(); if (!elements.imageBackdrop.hidden) closeImagePreview(); } });
 
 elements.authButton.addEventListener('click', async () => {
   if (!state.session) return openAuth();
@@ -872,11 +724,6 @@ document.querySelector('#close-auth-button').addEventListener('click', closeAuth
 document.querySelector('#auth-backdrop').addEventListener('click', (event) => { if (event.target === elements.authBackdrop) closeAuth(); });
 elements.authForm.addEventListener('submit', submitAuth);
 elements.authSwitch.addEventListener('click', () => setAuthMode(state.authMode === 'login' ? 'signup' : 'login'));
-document.querySelector('#close-ai-button').addEventListener('click', closeAi);
-elements.aiBackdrop.addEventListener('click', (event) => { if (event.target === elements.aiBackdrop) closeAi(); });
-document.querySelectorAll('.ai-action').forEach((button) => button.addEventListener('click', () => runAiTask(button.dataset.aiAction)));
-elements.aiAsk.addEventListener('click', askAiQuestion);
-elements.aiApply.addEventListener('click', applyAiResult);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') rememberPagePosition();
   else {

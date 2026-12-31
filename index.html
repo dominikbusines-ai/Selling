@@ -149,7 +149,6 @@
               <input class="image-file-input" id="item-image" name="image" type="file" accept="image/*" />
               <button class="remove-image-button" id="remove-image-button" type="button" hidden>Bild entfernen</button>
             </div>
-            <button class="button button-ai form-ai-button" id="open-ai-from-form" type="button" hidden>KI-Assistent</button>
             <div id="form-listing-category-wrap" class="form-listing-category-wrap" hidden>
               <strong>Kleinanzeigen-Kategorie</strong>
               <button id="form-listing-category" class="listing-category form-listing-category" type="button" aria-live="polite"></button>
@@ -188,28 +187,6 @@
       </section>
     </div>
 
-    <div class="modal-backdrop" id="ai-backdrop" hidden>
-      <section class="modal ai-modal" role="dialog" aria-modal="true" aria-labelledby="ai-title">
-        <button class="close-button" id="close-ai-button" type="button" aria-label="KI-Dialog schließen">×</button>
-        <p class="eyebrow">Dein Verkaufsassistent</p>
-        <h2 id="ai-title">KI-Assistent</h2>
-        <p class="ai-product-context" id="ai-product-context"></p>
-        <div class="ai-actions" aria-label="Vorgefertigte KI-Aufgaben">
-          <button class="ai-action" type="button" data-ai-action="write-description">Beschreibung schreiben</button>
-          <button class="ai-action" type="button" data-ai-action="improve-description">Beschreibung verbessern</button>
-          <button class="ai-action" type="button" data-ai-action="price-recommendation">Preisempfehlung geben</button>
-        </div>
-        <label class="ai-question-label" for="ai-question">Eigene Frage</label>
-        <textarea id="ai-question" rows="3" maxlength="2000" placeholder="z. B. Welche Informationen fehlen noch in meiner Beschreibung?"></textarea>
-        <button class="button button-primary ai-ask-button" id="ai-ask-button" type="button">Frage an die KI senden</button>
-        <div class="ai-result-wrap" id="ai-result-wrap" hidden>
-          <div class="ai-result-heading"><strong>Antwort</strong><button class="text-button" id="ai-apply-button" type="button">Als Beschreibung übernehmen</button></div>
-          <div class="ai-result" id="ai-result"></div>
-        </div>
-        <p class="form-error" id="ai-error" role="alert"></p>
-      </section>
-    </div>
-
     <div class="modal-backdrop" id="sold-backdrop" hidden>
       <section class="modal sold-modal" role="dialog" aria-modal="true" aria-labelledby="sold-title">
         <button class="close-button" id="close-sold-button" type="button" aria-label="Verkaufsliste schließen">×</button>
@@ -234,7 +211,7 @@
         <div class="item-image-wrap"><img class="item-image" alt="" /><span class="no-image">Kein Bild</span><strong class="compact-price"></strong><span class="sold-badge" aria-label="Verkauft">✓</span></div>
         <div class="item-card-body">
           <div class="item-card-topline"><h3 class="item-name"></h3></div>
-          <div class="item-card-footer"><strong class="item-price"></strong><button class="ai-button listing-button" type="button">Inserieren ↗</button></div>
+          <div class="item-card-footer"><strong class="item-price"></strong><button class="listing-button" type="button">Inserieren ↗</button></div>
         </div>
       </article>
     </template>
