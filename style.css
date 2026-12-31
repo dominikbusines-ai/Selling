@@ -310,7 +310,8 @@ textarea { resize: vertical; }
   border:0; background:transparent; padding:0 4px; font-size:12px; flex:none; white-space:nowrap; min-height:44px;
 }
 #item-form :is(#remove-image-button,#delete-item-button,#cancel-form-button,#prepare-listing-from-form):hover { text-decoration:underline; text-underline-offset:3px }
-#item-form #delete-item-button { margin-right:auto }
+#item-form #delete-item-button { width:44px; margin-right:auto; color:#99544a }
+#item-form #delete-item-button:is(:hover,:focus-visible) { color:#962e20; background:#faeae5 }
 #item-form #prepare-listing-from-form { color:var(--green); font-weight:700 }
 #item-form #form-listing-category { margin:0; min-width:0; font-size:12px; color:var(--muted) }
 #item-form .form-actions .button-primary { flex:none; padding:0 15px }
