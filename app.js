@@ -413,6 +413,7 @@ function setPreview(data) {
   if (!data) elements.preview.append(document.createTextNode('＋'));
   else { const image = document.createElement('img'); image.src = data; image.alt = 'Vorschau'; elements.preview.append(image); }
   elements.removeImage.hidden = !Boolean(data || state.imagePath);
+  elements.imageUploadButton.querySelector('strong').textContent = elements.removeImage.hidden ? 'Bild hinzufügen' : 'Bild ändern';
 }
 
 function setFormBusy(busy) {

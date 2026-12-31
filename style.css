@@ -170,8 +170,11 @@ textarea { resize: vertical; }
 .upload-preview img { width: 100%; height: 100%; object-fit: cover; }
 .image-upload strong, .image-upload small { display: block; }
 .image-upload strong { margin-bottom: 3px; font-size: 13px; }
-.image-upload-row { display: grid; gap: 7px; }
-.form-listing-category-wrap { padding: 12px 14px; border: 1px solid var(--line); border-radius: 7px; background: #f3f7f3; }
+.image-upload-row, .form-listing-category-wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.image-upload-row .image-upload { width:auto; padding:0; border:0; min-height:44px; gap:10px }
+.upload-preview { flex-shrink:0 }
+.image-upload-row:has(.remove-image-button:not([hidden])) small { display:none }
+.form-listing-category-wrap { border-top:1px solid var(--line); padding-top:5px }
 .form-listing-category-wrap[hidden] { display: none; }
 .form-listing-category-wrap strong { display: block; font-size: 12px; }
 .form-listing-category-wrap .form-listing-category { display: block; width: 100%; height: auto; min-height: 44px; margin: 4px 0; overflow: visible; -webkit-line-clamp: unset; color: var(--green); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
@@ -287,13 +290,23 @@ textarea { resize: vertical; }
 #form-title { padding-right:34px; margin-bottom:18px; font-size:23px }
 #item-form .form-fields { gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)) }
 .form-fields > * { grid-column:1/-1; min-width:0 }
-.status-options { display:flex; flex-wrap:wrap; gap:6px }
-.status-options > div { flex:auto; padding:0 9px; min-height:44px; gap:6px }
-.status-options > div:has(:checked) { background:#e6f1e9; border-color:#94b3a5 }
+.status-options { display:flex; flex-wrap:wrap; gap:0 20px; margin:-6px 0 }
+.status-options > div { padding:0; min-height:44px; gap:6px; background:none; border:none }
+.status-options label[for="item-ready"] > span { margin:0; font-weight:inherit }
 .status-options label { flex:1; display:flex; align-items:center; min-height:44px; font-size:12px }
-#item-form .status-options input { width:17px; padding:0 }
-.form-fields .form-listing-category-wrap { order:1 }
-#item-form .form-actions { margin-top:16px }
+#item-form .status-options input { width:16px; height:16px; padding:0; accent-color:var(--green) }
+#item-form .form-actions { margin-top:10px; align-items:center; gap:12px }
+#item-form :is(#remove-image-button,#delete-item-button,#cancel-form-button,#prepare-listing-from-form) {
+  border:0; background:transparent; padding:0 4px; font-size:12px; flex:none; white-space:nowrap; min-height:44px;
+}
+#item-form :is(#remove-image-button,#delete-item-button,#cancel-form-button,#prepare-listing-from-form):hover { text-decoration:underline; text-underline-offset:3px }
+#item-form #delete-item-button { margin-right:auto }
+#item-form #prepare-listing-from-form { color:var(--green); font-weight:700 }
+#item-form #form-listing-category { margin:0; min-width:0; font-size:12px; color:var(--muted) }
+#item-form .form-actions .button-primary { flex:none; padding:0 15px }
+@media (pointer:fine) {
+  #item-form .form-actions .button-primary { min-height:36px }
+}
 #item-form .form-error:empty { display:none }
 @media(max-width:820px) {
   .section-heading { align-items:stretch; flex-direction:column }
@@ -313,6 +326,8 @@ textarea { resize: vertical; }
   html:not([data-selling-bridge="1"]) .section-actions .batch-listing-bar { display:none }
   #filter-open { padding:0 10px }
   #item-form .button { padding:0 7px; font-size:12px }
-  .status-options > div { padding:0 6px }
+  .status-options { gap:0 12px }
+  .status-options label[for="item-ready"] > span { display:none }
+  #item-form .form-actions { gap:6px }
   #item-form .form-actions { flex-wrap:wrap }
 }

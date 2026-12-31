@@ -126,7 +126,7 @@
             </div>
             <div class="ready-toggle">
               <input id="item-ready" name="readyForSale" type="checkbox" />
-              <label for="item-ready">Bereit zum Verkauf</label>
+              <label for="item-ready" title="Bereit zum Verkauf">Bereit<span>&nbsp;zum Verkauf</span></label>
             </div>
             <div class="ready-toggle listed-toggle">
               <input id="item-listed" name="listed" type="checkbox" />
@@ -147,13 +147,12 @@
                 <span><strong>Bild hinzufügen</strong><small>JPG, PNG oder HEIC · max. 5 MB</small></span>
               </button>
               <input class="image-file-input" id="item-image" name="image" type="file" accept="image/*" />
-              <button class="remove-image-button" id="remove-image-button" type="button" hidden>Bild entfernen</button>
+              <button class="remove-image-button" id="remove-image-button" type="button" aria-label="Bild entfernen" hidden>Entfernen</button>
             </div>
             <div id="form-listing-category-wrap" class="form-listing-category-wrap" hidden>
-              <strong>Kleinanzeigen-Kategorie</strong>
               <button id="form-listing-category" class="listing-category form-listing-category" type="button" aria-live="polite"></button>
+              <button class="button button-quiet" id="prepare-listing-from-form" type="button" title="Überträgt den zuletzt gespeicherten Artikel. Änderungen bitte zuerst speichern." hidden>Inserieren ↗</button>
             </div>
-            <button class="button button-quiet" id="prepare-listing-from-form" type="button" title="Überträgt den zuletzt gespeicherten Artikel. Änderungen bitte zuerst speichern." hidden>Inserieren</button>
           </div>
           <div class="form-actions">
             <button class="button button-danger" id="delete-item-button" type="button" hidden>Löschen</button>
