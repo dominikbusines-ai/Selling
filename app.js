@@ -381,7 +381,7 @@ function openForm(item = null) {
   elements.sold.closest('.sold-toggle').hidden = valuables;
   elements.ready.closest('.ready-toggle').hidden = valuables;
   document.querySelector('.listed-toggle').hidden = valuables;
-  elements.price.closest('label').querySelector('span').textContent = valuables ? 'Wert in Euro' : 'Preis in Euro';
+  elements.price.closest('label').querySelector('span').textContent = valuables ? 'Wert' : 'Preis';
   elements.form.reset(); elements.error.textContent = ''; state.imageData = item?.image || ''; state.imageFile = null; state.imageReadPromise = null; state.imagePath = item?.imagePath || ''; state.removedImagePath = '';
   state.editingItemId = item?.id || '';
   document.querySelector('#item-listed').checked = Boolean(item?.listed);

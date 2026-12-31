@@ -288,8 +288,18 @@ textarea { resize: vertical; }
 .listing-button { margin:0; padding:0 10px; font-size:12px; border:0; border-radius:10px }
 #form-eyebrow,.valuables-form .status-options { display:none }
 #form-title { padding-right:34px; margin-bottom:18px; font-size:23px }
-#item-form .form-fields { gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+#item-form .form-fields { --price-width:clamp(114px,25%,132px); gap:12px; grid-template-columns:minmax(0,1fr) var(--price-width) }
 .form-fields > * { grid-column:1/-1; min-width:0 }
+.form-fields .product-name { grid-column:1 }
+.form-fields .product-price { grid-column:2 }
+#item-form .input-with-suffix input {
+  appearance:textfield; padding-inline:8px 26px; text-align:right; font-variant-numeric:tabular-nums;
+}
+#item-form .input-with-suffix input::-webkit-inner-spin-button,
+#item-form .input-with-suffix input::-webkit-outer-spin-button { appearance:none; margin:0 }
+#item-form .input-with-suffix span { right:10px; pointer-events:none; font-size:14px }
+#sold-price-field:not([hidden]) { display:grid; grid-template-columns:1fr var(--price-width); gap:12px; align-items:center }
+#sold-price-field > span { margin:0; text-align:right }
 .status-options { display:flex; flex-wrap:wrap; gap:0 20px; margin:-6px 0 }
 .status-options > div { padding:0; min-height:44px; gap:6px; background:none; border:none }
 .status-options label[for="item-ready"] > span { margin:0; font-weight:inherit }
