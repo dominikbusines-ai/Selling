@@ -717,7 +717,18 @@ elements.deleteItem.addEventListener('click', () => {
 elements.backdrop.addEventListener('click', (event) => { if (event.target === elements.backdrop) closeForm(); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { if (!elements.backdrop.hidden) closeForm(); if (!elements.authBackdrop.hidden) closeAuth(); if (!elements.soldBackdrop.hidden) closeSoldList(); if (!elements.imageBackdrop.hidden) closeImagePreview(); } });
 
+const accountMenu = document.querySelector('.account');
+document.addEventListener('click', (event) => {
+  if (accountMenu.open && !accountMenu.contains(event.target)) accountMenu.open = false;
+});
+accountMenu.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    accountMenu.open = false;
+    accountMenu.querySelector('summary').focus();
+  }
+});
 elements.authButton.addEventListener('click', async () => {
+  accountMenu.open = false;
   if (!state.session) return openAuth();
   await supabaseClient.auth.signOut();
 });
